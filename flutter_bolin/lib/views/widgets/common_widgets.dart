@@ -258,3 +258,52 @@ class AsyncContent extends StatelessWidget {
     );
   }
 }
+
+/// Layout das telas de autenticação: conteúdo centralizado com largura
+/// máxima. Em telas largas (web/desktop) o formulário ganha um cartão;
+/// no celular ocupa a largura toda, como antes.
+class CenteredFormLayout extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+
+  /// A partir desta largura de tela o formulário é exibido em cartão.
+  static const double cardBreakpoint = 600;
+
+  const CenteredFormLayout({
+    super.key,
+    required this.child,
+    this.maxWidth = 420,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= cardBreakpoint;
+
+    final content = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: isWide
+          ? Container(
+              padding: const EdgeInsets.all(AppSpacing.xLarge),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: child,
+            )
+          : child,
+    );
+
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screenHorizontal,
+            vertical: AppSpacing.screenVertical,
+          ),
+          child: content,
+        ),
+      ),
+    );
+  }
+}
