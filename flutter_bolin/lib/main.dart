@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -7,15 +8,26 @@ import 'core/app_scope.dart';
 import 'factory/page_factory.dart';
 import 'factory/repository_factory.dart';
 import 'factory/viewmodel_factory.dart';
+import 'firebase_options.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final repositories = AppConfig.useHttp
-      ? RepositoryFactory.http(baseUrl: AppConfig.apiBaseUrl)
-      : RepositoryFactory.inMemory();
-  final viewModels = ViewModelFactory(repositories);
-  runApp(BolinApp(viewModels: viewModels));
+  final repositories = await _createRepositories();
+  runApp(BolinApp(viewModels: ViewModelFactory(repositories)));
+}
+
+Future<RepositoryFactory> _createRepositories() async {
+  if (AppConfig.useFirebase) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    return RepositoryFactory.firebase();
+  }
+  if (AppConfig.useHttp) {
+    return RepositoryFactory.http(baseUrl: AppConfig.apiBaseUrl);
+  }
+  return RepositoryFactory.inMemory();
 }
 
 class BolinApp extends StatelessWidget {

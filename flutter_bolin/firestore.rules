@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Regras do Bolin. Substituem o servidor: garantem no backend as mesmas
+// regras de negócio do app, mesmo que alguém chame a API direto.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    function validBet(bet) {
+      return bet.keys().hasOnly(['userId', 'userName', 'prediction', 'amount', 'createdAt'])
+        && bet.userId == request.auth.uid
+        && validText(bet.userName, 60)
+        && validText(bet.prediction, 60)
+        && bet.amount is number && bet.amount > 0 && bet.amount <= 100000
+        && bet.createdAt is timestamp;
+    }
+
+    match /pools/{poolId} {
+      // Qualquer usuário logado vê os bolões.
+      allow read: if signedIn();
+
+      // Criar: o autor é o organizador, prazo futuro, sem apostas.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+             'title', 'description', 'deadline', 'organizerId', 'organizerName',
+             'status', 'winnerBetId', 'createdAt', 'bets'])
+        && request.resource.data.organizerId == request.auth.uid
+        && validText(request.resource.data.title, 80)
+        && validText(request.resource.data.description, 500)
+        && validText(request.resource.data.organizerName, 60)
+        && request.resource.data.deadline is timestamp
+        && request.resource.data.deadline > request.time
+        && request.resource.data.status == 'open'
+        && request.resource.data.winnerBetId == null
+        && request.resource.data.bets == {}
+        && request.resource.data.createdAt == request.time;
+
+      // Apostar/editar aposta: só a própria entrada, antes do prazo.
+      allow update: if signedIn()
+        && resource.data.status == 'open'
+        && request.time < resource.data.deadline
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bets'])
+        && request.resource.data.bets.diff(resource.data.bets).affectedKeys()
+             .hasOnly([request.auth.uid])
+        && validBet(request.resource.data.bets[request.auth.uid]);
+
+      // Encerrar: só o organizador, após o prazo, com uma aposta existente.
+      allow update: if signedIn()
+        && resource.data.organizerId == request.auth.uid
+        && resource.data.status == 'open'
+        && request.time >= resource.data.deadline
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'winnerBetId'])
+        && request.resource.data.status == 'closed'
+        && request.resource.data.winnerBetId in resource.data.bets;
+
+      // Bolões não são apagados pelo app.
+      allow delete: if false;
+    }
+  }
+}

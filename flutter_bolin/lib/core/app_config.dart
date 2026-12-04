@@ -1,15 +1,17 @@
 /// Configuração de build via --dart-define.
 ///
-///   BACKEND  "memory" (padrão, dados locais) ou "http" (servidor Bolin)
-///   API_URL  endereço do servidor. Vazio = mesma origem da página web,
-///            que é o caso quando o próprio servidor publica o app.
+///   BACKEND  "firebase" (padrão), "http" (servidor Dart em ../server)
+///            ou "memory" (dados locais de demonstração, sem internet)
+///   API_URL  endereço do servidor no modo "http". Vazio = mesma origem
+///            da página web.
 class AppConfig {
   AppConfig._();
 
   static const String backend =
-      String.fromEnvironment('BACKEND', defaultValue: 'memory');
+      String.fromEnvironment('BACKEND', defaultValue: 'firebase');
   static const String _apiUrl = String.fromEnvironment('API_URL');
 
+  static bool get useFirebase => backend == 'firebase';
   static bool get useHttp => backend == 'http';
 
   static Uri get apiBaseUrl {
