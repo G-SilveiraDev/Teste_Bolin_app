@@ -1,0 +1,10 @@
+**/.dart_tool
+**/build
+**/.idea
+**/.vscode
+server/public
+flutter_bolin/android
+flutter_bolin/ios
+flutter_bolin/linux
+flutter_bolin/macos
+flutter_bolin/windows
